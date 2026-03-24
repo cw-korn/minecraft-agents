@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Generated experiment results
+results/
+
+# Environment / secrets
+.env
+.env.local
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.vscode/
+.idea/

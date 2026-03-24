@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(npm install:*)",
+      "Bash(npm audit:*)",
+      "Bash(node -e \"const d = require\\(''''minecraft-data''''\\); const versions = d.versions.pc.map\\(v => v.minecraftVersion\\); console.log\\(versions.join\\(''''\\\\n''''\\)\\);\")",
+      "Bash(node -e \":*)",
+      "Bash(node -e \"const d=JSON.parse\\(require\\(''''fs''''\\).readFileSync\\(''''/dev/stdin'''',''''utf8''''\\)\\); console.log\\(''''minecraft-protocol version:'''', d.version\\)\")",
+      "Bash(node -e \"const mineflayer = require\\(''mineflayer''\\); console.log\\(''mineflayer version:'', require\\(''./node_modules/mineflayer/package.json''\\).version\\)\")",
+      "Bash(find /Users/cwkorn/Projects/m1Research/minecraft-agents/node_modules/minecraft-protocol -name *.js)",
+      "Bash(node -e \"const mc = require\\(''''./node_modules/minecraft-protocol''''\\); console.log\\(mc.supportedVersions\\)\")",
+      "Bash(node -e \"console.log\\(require\\(''./node_modules/minecraft-data/package.json''\\).version\\)\")",
+      "Bash(npm outdated:*)",
+      "Bash(find /Users/cwkorn/Projects/m1Research/minecraft-agents/node_modules/minecraft-data/data/pc/1.21.11 -name *.json)"
+    ]
+  }
+}

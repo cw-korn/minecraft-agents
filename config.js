@@ -1,7 +1,8 @@
 require('dotenv').config();
 
 module.exports = {
-  host: process.env.MINECRAFT_HOST || 'localhost',
+//   host: process.env.MINECRAFT_HOST || 'localhost',
+  host: 'localhost',
   port: parseInt(process.env.MINECRAFT_PORT) || 25565,
   version: '1.21.11',
 

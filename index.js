@@ -1,5 +1,5 @@
 const { createFSMAgent }      = require('./agents/fsmAgent');
-// const { createLLMAgent }      = require('./agents/llmAgent');       // coming soon
+const { createLLMAgent }      = require('./agents/llmAgent');
 // const { createQLAgent }       = require('./agents/qlearningAgent'); // coming soon
 
 // ── CLI Usage ──────────────────────────────────────────────
@@ -9,6 +9,7 @@ const { createFSMAgent }      = require('./agents/fsmAgent');
 
 const AGENTS = {
   fsm: createFSMAgent,
+  llm: createLLMAgent,
 };
 
 const TASKS = ['resourceGathering', 'navigation', 'combat'];

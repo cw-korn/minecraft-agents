@@ -4,12 +4,8 @@
   "description": "Minecraft AI agent comparison: FSM vs LLM vs Q-learning (JAIST Ikeda Lab)",
   "main": "index.js",
   "scripts": {
-    "fsm:combat":  "node index.js fsm combat",
-    "fsm:gather":  "node index.js fsm resourceGathering",
-    "fsm:nav":     "node index.js fsm navigation",
-    "llm:combat":  "node index.js llm combat",
-    "llm:gather":  "node index.js llm resourceGathering",
-    "llm:nav":     "node index.js llm navigation"
+    "fsm":  "node index.js fsm combat",
+    "ql":   "node index.js qlearning combat"
   },
   "dependencies": {
     "dotenv": "^17.3.1",

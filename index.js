@@ -1,28 +1,26 @@
-const { createFSMAgent }      = require('./agents/fsmAgent');
-const { createLLMAgent }      = require('./agents/llmAgent');
-// const { createQLAgent }       = require('./agents/qlearningAgent'); // coming soon
+const { createFSMAgent } = require('./agents/fsmAgent');
+const { createQLAgent }  = require('./agents/qlearningAgent');
 
-// ── CLI Usage ──────────────────────────────────────────────
-// node index.js fsm resourceGathering
-// node index.js fsm navigation
-// node index.js fsm combat
+// ── CLI Usage ───────────────────────────────────────────────
+// node index.js qlearning combat   ← Q-learning agent (learning)
+// node index.js fsm combat         ← FSM agent (baseline)
 
 const AGENTS = {
-  fsm: createFSMAgent,
-  llm: createLLMAgent,
+  fsm:       createFSMAgent,
+  qlearning: createQLAgent,
 };
 
-const TASKS = ['resourceGathering', 'navigation', 'combat'];
+const TASKS = ['combat'];
 
-const agentName = process.argv[2] || 'random';
-const taskName  = process.argv[3] || 'survival';
+const agentName = process.argv[2];
+const taskName  = process.argv[3];
 
-if (!AGENTS[agentName]) {
+if (!agentName || !AGENTS[agentName]) {
   console.error(`Unknown agent: "${agentName}". Available: ${Object.keys(AGENTS).join(', ')}`);
   process.exit(1);
 }
 
-if (!TASKS.includes(taskName)) {
+if (!taskName || !TASKS.includes(taskName)) {
   console.error(`Unknown task: "${taskName}". Available: ${TASKS.join(', ')}`);
   process.exit(1);
 }

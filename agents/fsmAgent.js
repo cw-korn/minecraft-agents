@@ -36,19 +36,26 @@ function createFSMAgent(taskName, onFinish) {
   let maxDistance  = 0;
   let stateHistory = [];
   let finished     = false;
+  let setupDone    = false; // true once FSM is actually running
+  let savedResult  = null;
 
   // ── Spawn ──────────────────────────────────────────────────
-  bot.once('spawn', () => {
+  // Uses bot.on (not once) so it fires on BOTH initial spawn AND
+  // respawn after death-on-connect. setupDone prevents double setup.
+  bot.on('spawn', () => {
+    if (finished) { bot.quit(); return; }  // episode over — quit cleanly
+    if (setupDone) return;                 // already set up, ignore extra spawns
+    setupDone = true;
+
     logger.log(`FSM Agent spawned for task: ${taskName}`);
     startPos = bot.entity.position.clone();
 
     const movements = new Movements(bot);
     bot.pathfinder.setMovements(movements);
 
-    // Give equipment via /give (requires cheats enabled)
     giveEquipment();
 
-    // Wait 1 second for items, then equip armor before starting
+    // Wait 1 second for items, then equip and start FSM
     setTimeout(async () => {
       await equipArmor();
       currentState = STATES.SEARCH_MOB;
@@ -66,6 +73,7 @@ function createFSMAgent(taskName, onFinish) {
   // ── Give equipment ─────────────────────────────────────────
   function giveEquipment() {
     const n = bot.username;
+    bot.chat(`/effect give ${n} minecraft:resistance 10 255 true`);
     bot.chat(`/give ${n} minecraft:diamond_sword 1`);
     bot.chat(`/give ${n} minecraft:iron_helmet 1`);
     bot.chat(`/give ${n} minecraft:iron_chestplate 1`);
@@ -207,7 +215,17 @@ function createFSMAgent(taskName, onFinish) {
     }
   });
 
-  bot.on('death',  ()      => { logger.log('Bot died!'); finishTask(); });
+  bot.on('death', () => {
+    if (!setupDone) {
+      // Bot connected in dead state — ignore this death, let respawn handle it
+      logger.log('Pre-start death detected, waiting for respawn...');
+      return;
+    }
+    logger.log('Bot died!');
+    finishTask();
+  });
+
+  bot.on('end',    () => { if (savedResult && onFinish) onFinish(savedResult); });
   bot.on('error',  err     => logger.log(`Error: ${err.message}`));
   bot.on('kicked', reason  => logger.log(`Kicked: ${reason}`));
 
@@ -220,15 +238,18 @@ function createFSMAgent(taskName, onFinish) {
 
     const uniqueStates = [...new Set(stateHistory)];
 
-    logger.setMetric('mobsKilled',         mobsKilled);
+    logger.setMetric('mobsKilled',          mobsKilled);
     logger.setMetric('maxDistanceTraveled', maxDistance.toFixed(1));
-    logger.setMetric('finalHealth',        bot.health);
-    logger.setMetric('finalFood',          bot.food);
-    logger.setMetric('statesVisited',      uniqueStates);
+    logger.setMetric('finalHealth',         bot.health);
+    logger.setMetric('finalFood',           bot.food);
+    logger.setMetric('statesVisited',       uniqueStates);
 
-    const result = logger.save();
-    bot.quit();
-    if (onFinish) onFinish(result);
+    savedResult = logger.save();
+
+    if (bot.health > 0) {
+      bot.quit(); // alive — quit immediately
+    }
+    // Dead — spawn handler will quit after server-side respawn
   }
 
   return bot;

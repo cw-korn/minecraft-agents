@@ -34,6 +34,7 @@ function createFSMAgent(taskName, onFinish) {
   let mobsKilled   = 0;
   let startPos     = null;
   let maxDistance  = 0;
+  let minHealth    = 20;
   let stateHistory = [];
   let finished     = false;
   let setupDone    = false; // true once FSM is actually running
@@ -43,7 +44,7 @@ function createFSMAgent(taskName, onFinish) {
   // Uses bot.on (not once) so it fires on BOTH initial spawn AND
   // respawn after death-on-connect. setupDone prevents double setup.
   bot.on('spawn', () => {
-    if (finished) { bot.quit(); return; }  // episode over — quit cleanly
+    if (finished)  { bot.quit(); return; } // episode over — quit cleanly
     if (setupDone) return;                 // already set up, ignore extra spawns
     setupDone = true;
 
@@ -73,7 +74,6 @@ function createFSMAgent(taskName, onFinish) {
   // ── Give equipment ─────────────────────────────────────────
   function giveEquipment() {
     const n = bot.username;
-    bot.chat(`/effect give ${n} minecraft:resistance 10 255 true`);
     bot.chat(`/give ${n} minecraft:diamond_sword 1`);
     bot.chat(`/give ${n} minecraft:iron_helmet 1`);
     bot.chat(`/give ${n} minecraft:iron_chestplate 1`);
@@ -110,6 +110,8 @@ function createFSMAgent(taskName, onFinish) {
   function tick() {
     stateHistory.push(currentState);
     combatFSM();
+
+    if (bot.health < minHealth) minHealth = bot.health;
 
     if (startPos) {
       const dist = bot.entity.position.distanceTo(startPos);
@@ -217,7 +219,7 @@ function createFSMAgent(taskName, onFinish) {
 
   bot.on('death', () => {
     if (!setupDone) {
-      // Bot connected in dead state — ignore this death, let respawn handle it
+      // Bot connected in dead state — ignore, let respawn handle it
       logger.log('Pre-start death detected, waiting for respawn...');
       return;
     }
@@ -241,6 +243,7 @@ function createFSMAgent(taskName, onFinish) {
     logger.setMetric('mobsKilled',          mobsKilled);
     logger.setMetric('maxDistanceTraveled', maxDistance.toFixed(1));
     logger.setMetric('finalHealth',         bot.health);
+    logger.setMetric('minHealthReached',    minHealth);
     logger.setMetric('finalFood',           bot.food);
     logger.setMetric('statesVisited',       uniqueStates);
 

@@ -59,11 +59,12 @@ function createQLAgent(taskName, onFinish) {
   let totalReward  = 0;
   let survivalTime = 0;    // seconds survived this episode
   let finished     = false;
-  let setupDone    = false; // true once episode is actually running
-  let savedResult  = null;
   let isTicking    = false; // guard against overlapping async ticks
   let tickInterval = null;
   let taskTimer    = null;
+  let minHealth    = 20;
+  let setupDone    = false; // true once QL agent is actually running
+  let savedResult  = null;
 
   // Carried from previous tick for reward calculation
   let prevState       = null;
@@ -75,7 +76,7 @@ function createQLAgent(taskName, onFinish) {
   // Uses bot.on (not once) so it fires on BOTH initial spawn AND
   // respawn after death-on-connect. setupDone prevents double setup.
   bot.on('spawn', () => {
-    if (finished) { bot.quit(); return; }  // episode over — quit cleanly
+    if (finished)  { bot.quit(); return; } // episode over — quit cleanly
     if (setupDone) return;                 // already set up, ignore extra spawns
     setupDone = true;
 
@@ -84,6 +85,7 @@ function createQLAgent(taskName, onFinish) {
     const movements = new Movements(bot);
     bot.pathfinder.setMovements(movements);
 
+    // Give equipment via /give (requires cheats enabled on the world)
     giveEquipment();
 
     // Wait 1 second for items to arrive in inventory before the first tick
@@ -103,7 +105,6 @@ function createQLAgent(taskName, onFinish) {
   // ── Give equipment ─────────────────────────────────────────
   function giveEquipment() {
     const n = bot.username;
-    bot.chat(`/effect give ${n} minecraft:resistance 10 255 true`); // invincible during setup
     bot.chat(`/give ${n} minecraft:diamond_sword 1`);
     bot.chat(`/give ${n} minecraft:iron_helmet 1`);
     bot.chat(`/give ${n} minecraft:iron_chestplate 1`);
@@ -168,6 +169,7 @@ function createQLAgent(taskName, onFinish) {
       prevState  = state;
       prevAction = action;
       prevHealth = bot.health;
+      if (bot.health < minHealth) minHealth = bot.health;
 
     } catch (err) {
       logger.log(`Tick error: ${err.message}`);
@@ -323,7 +325,6 @@ function createQLAgent(taskName, onFinish) {
     totalReward -= 20; // large penalty for dying
     finishTask();
   });
-
   bot.on('end', () => { if (savedResult && onFinish) onFinish(savedResult); });
 
   bot.on('error',  err    => logger.log(`Error: ${err.message}`));
@@ -347,19 +348,22 @@ function createQLAgent(taskName, onFinish) {
     fs.writeFileSync(EPSILON_PATH, JSON.stringify({ epsilon }, null, 2));
     logger.log(`Q-table saved — ${Object.keys(qtable).length} states learned`);
 
-    logger.setMetric('mobsKilled',    mobsKilled);
-    logger.setMetric('survivalTime',  survivalTime.toFixed(1));
-    logger.setMetric('totalReward',   totalReward.toFixed(2));
-    logger.setMetric('statesLearned', Object.keys(qtable).length);
-    logger.setMetric('epsilon',       epsilon.toFixed(4));
-    logger.setMetric('finalHealth',   bot.health);
+    logger.setMetric('mobsKilled',       mobsKilled);
+    logger.setMetric('survivalTime',     survivalTime.toFixed(1));
+    logger.setMetric('totalReward',      totalReward.toFixed(2));
+    logger.setMetric('statesLearned',    Object.keys(qtable).length);
+    logger.setMetric('epsilon',          epsilon.toFixed(4));
+    logger.setMetric('finalHealth',      bot.health);
+    logger.setMetric('minHealthReached', minHealth);
 
     savedResult = logger.save();
 
     if (bot.health > 0) {
-      bot.quit(); // alive — quit immediately
+      // Bot is alive (timeout/other) — safe to quit immediately
+      bot.quit();
     }
-    // Dead — spawn handler will quit after server-side respawn
+    // If bot just died (health=0), the spawn handler above will quit
+    // AFTER mineflayer auto-respawns, so server saves bot as alive not dead
   }
 
   return bot;

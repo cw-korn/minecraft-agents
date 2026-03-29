@@ -48,8 +48,9 @@ function createFSMAgent(taskName, onFinish) {
     // Give equipment via /give (requires cheats enabled)
     giveEquipment();
 
-    // Wait 1 second for items before starting
-    setTimeout(() => {
+    // Wait 1 second for items, then equip armor before starting
+    setTimeout(async () => {
+      await equipArmor();
       currentState = STATES.SEARCH_MOB;
       logger.log(`Initial state: ${currentState}`);
 
@@ -71,6 +72,30 @@ function createFSMAgent(taskName, onFinish) {
     bot.chat(`/give ${n} minecraft:iron_leggings 1`);
     bot.chat(`/give ${n} minecraft:iron_boots 1`);
     logger.log('Equipment requested via /give');
+  }
+
+  // ── Equip armor and weapon ──────────────────────────────────
+  async function equipArmor() {
+    const slots = [
+      { name: 'iron_helmet',     dest: 'head'  },
+      { name: 'iron_chestplate', dest: 'torso' },
+      { name: 'iron_leggings',   dest: 'legs'  },
+      { name: 'iron_boots',      dest: 'feet'  },
+      { name: 'diamond_sword',   dest: 'hand'  },
+    ];
+    for (const { name, dest } of slots) {
+      const item = bot.inventory.items().find(i => i.name === name);
+      if (item) {
+        try {
+          await bot.equip(item, dest);
+          logger.log(`Equipped ${name} to ${dest}`);
+        } catch (err) {
+          logger.log(`Failed to equip ${name}: ${err.message}`);
+        }
+      } else {
+        logger.log(`Item not found in inventory: ${name}`);
+      }
+    }
   }
 
   // ── Main tick ──────────────────────────────────────────────

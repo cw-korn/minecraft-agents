@@ -80,7 +80,8 @@ function createQLAgent(taskName, onFinish) {
     giveEquipment();
 
     // Wait 1 second for items to arrive in inventory before the first tick
-    setTimeout(() => {
+    setTimeout(async () => {
+      await equipArmor();
       logger.log(`Episode starting — epsilon: ${epsilon.toFixed(4)}`);
 
       taskTimer = setTimeout(() => {
@@ -101,6 +102,30 @@ function createQLAgent(taskName, onFinish) {
     bot.chat(`/give ${n} minecraft:iron_leggings 1`);
     bot.chat(`/give ${n} minecraft:iron_boots 1`);
     logger.log('Equipment requested via /give');
+  }
+
+  // ── Equip armor and weapon ──────────────────────────────────
+  async function equipArmor() {
+    const slots = [
+      { name: 'iron_helmet',     dest: 'head'  },
+      { name: 'iron_chestplate', dest: 'torso' },
+      { name: 'iron_leggings',   dest: 'legs'  },
+      { name: 'iron_boots',      dest: 'feet'  },
+      { name: 'diamond_sword',   dest: 'hand'  },
+    ];
+    for (const { name, dest } of slots) {
+      const item = bot.inventory.items().find(i => i.name === name);
+      if (item) {
+        try {
+          await bot.equip(item, dest);
+          logger.log(`Equipped ${name} to ${dest}`);
+        } catch (err) {
+          logger.log(`Failed to equip ${name}: ${err.message}`);
+        }
+      } else {
+        logger.log(`Item not found in inventory: ${name}`);
+      }
+    }
   }
 
   // ── Main tick (async — needs bot.lookAt) ───────────────────

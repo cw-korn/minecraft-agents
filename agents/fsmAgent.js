@@ -224,6 +224,7 @@ function createFSMAgent(taskName, onFinish) {
       return;
     }
     logger.log('Bot died!');
+    minHealth = 0;
     finishTask();
   });
 

@@ -322,6 +322,7 @@ function createQLAgent(taskName, onFinish) {
       return;
     }
     logger.log('Bot died!');
+    minHealth = 0;
     totalReward -= 20; // large penalty for dying
     finishTask();
   });

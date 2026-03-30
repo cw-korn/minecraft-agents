@@ -85,7 +85,8 @@ function createQLAgent(taskName, onFinish) {
     const movements = new Movements(bot);
     bot.pathfinder.setMovements(movements);
 
-    // Give equipment via /give (requires cheats enabled on the world)
+    // Reset status and give equipment
+    resetStatus();
     giveEquipment();
 
     // Wait 1 second for items to arrive in inventory before the first tick
@@ -101,6 +102,15 @@ function createQLAgent(taskName, onFinish) {
       tickInterval = setInterval(() => tick(), ql.tickInterval);
     }, 1000);
   });
+
+  // ── Reset status ───────────────────────────────────────────
+  function resetStatus() {
+    const n = bot.username;
+    bot.chat(`/effect clear ${n}`);
+    bot.chat(`/effect give ${n} minecraft:instant_health 1 255 true`);
+    bot.chat(`/effect give ${n} minecraft:saturation 1 255 true`);
+    logger.log('Status reset: effects cleared, health and food restored');
+  }
 
   // ── Give equipment ─────────────────────────────────────────
   function giveEquipment() {

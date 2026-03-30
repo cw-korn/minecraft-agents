@@ -54,6 +54,7 @@ function createFSMAgent(taskName, onFinish) {
     const movements = new Movements(bot);
     bot.pathfinder.setMovements(movements);
 
+    resetStatus();
     giveEquipment();
 
     // Wait 1 second for items, then equip and start FSM
@@ -70,6 +71,15 @@ function createFSMAgent(taskName, onFinish) {
       tickInterval = setInterval(() => tick(), config.fsmTickInterval);
     }, 1000);
   });
+
+  // ── Reset status ───────────────────────────────────────────
+  function resetStatus() {
+    const n = bot.username;
+    bot.chat(`/effect clear ${n}`);
+    bot.chat(`/effect give ${n} minecraft:instant_health 1 255 true`);
+    bot.chat(`/effect give ${n} minecraft:saturation 1 255 true`);
+    logger.log('Status reset: effects cleared, health and food restored');
+  }
 
   // ── Give equipment ─────────────────────────────────────────
   function giveEquipment() {

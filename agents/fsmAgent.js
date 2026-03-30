@@ -69,9 +69,6 @@ function createFSMAgent(taskName, onFinish) {
     setupDone = true;
 
     logger.log(`FSM Agent spawned for task: ${taskName}`);
-    logger.log(`[health] on spawn: bot.health=${bot.health}`);
-    bot.on('health', () => logger.log(`[health] health event fired: bot.health=${bot.health} bot.food=${bot.food}`));
-    bot.on('message', (msg) => logger.log(`[chat] ${msg.toString()}`));
     startPos = bot.entity.position.clone();
 
     const movements = new Movements(bot);
@@ -167,7 +164,7 @@ function createFSMAgent(taskName, onFinish) {
     combatFSM();
 
     if (minHealth === null || bot.health < minHealth) minHealth = bot.health;
-    logger.log(`[health] current=${bot.health.toFixed(1)} minHealthReached=${minHealth !== null ? minHealth.toFixed(1) : 'null'}`);
+    logger.log(`Health: ${bot.health.toFixed(1)} | State: ${currentState}`);
 
     if (startPos) {
       const dist = bot.entity.position.distanceTo(startPos);

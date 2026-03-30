@@ -131,9 +131,7 @@ function createQLAgent(taskName, onFinish) {
     const n = bot.username;
     const { x, y, z } = config.combatArena;
     bot.chat(`/tp ${n} ${x} ${y} ${z}`);
-    await sleep(300);
     bot.chat(`/effect clear ${n}`);
-    await sleep(300);
     bot.chat(`/effect give ${n} minecraft:regeneration 30 5 true`);
     bot.chat(`/effect give ${n} minecraft:saturation 30 255 true`);
     logger.log(`Status reset: teleported to arena (${x}, ${y}, ${z}), effects cleared, health and food restored`);
@@ -212,7 +210,7 @@ function createQLAgent(taskName, onFinish) {
 
       // Step 4 — choose next action (epsilon-greedy)
       const action = chooseAction(state);
-      logger.log(`State: ${state} | Action: ${action} | Reward: ${reward.toFixed(2)} | ε: ${epsilon.toFixed(3)}`);
+      logger.log(`Health: ${bot.health.toFixed(1)} | State: ${state} | Action: ${action} | Reward: ${reward.toFixed(2)} | ε: ${epsilon.toFixed(3)}`);
 
       // Step 5 — execute and record whether attack landed
       attackedInRange = false;

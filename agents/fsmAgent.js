@@ -3,6 +3,26 @@ const { pathfinder, Movements, goals } = require('mineflayer-pathfinder');
 const config = require('../config');
 const Logger = require('../logger');
 
+// ── Hostile mob list ───────────────────────────────────────
+const HOSTILE_MOBS = [
+  // Undead
+  'zombie', 'zombie_villager', 'husk', 'drowned', 'zombie_horse',
+  'skeleton', 'stray', 'wither_skeleton', 'skeleton_horse',
+  'phantom', 'zoglin',
+  // Arthropods
+  'spider', 'cave_spider', 'silverfish', 'endermite',
+  // Illagers & friends
+  'creeper', 'witch', 'pillager', 'vindicator', 'evoker', 'illusioner',
+  'vex', 'ravager',
+  // Nether
+  'blaze', 'ghast', 'magma_cube', 'hoglin',
+  'piglin', 'piglin_brute', 'zombified_piglin',
+  // End
+  'enderman', 'shulker', 'guardian', 'elder_guardian',
+  // Misc
+  'slime', 'warden', 'breeze',
+];
+
 // ── FSM States (combat only) ────────────────────────────────
 const STATES = {
   SEARCH_MOB:   'SEARCH_MOB',
@@ -34,7 +54,7 @@ function createFSMAgent(taskName, onFinish) {
   let mobsKilled   = 0;
   let startPos     = null;
   let maxDistance  = 0;
-  let minHealth    = 20;
+  let minHealth    = null; // set after status reset, before first tick
   let stateHistory = [];
   let finished     = false;
   let setupDone    = false; // true once FSM is actually running
@@ -60,6 +80,7 @@ function createFSMAgent(taskName, onFinish) {
     // Wait 1 second for items, then equip and start FSM
     setTimeout(async () => {
       await equipArmor();
+      minHealth = 20; // baseline after reset — always starts at full health
       currentState = STATES.SEARCH_MOB;
       logger.log(`Initial state: ${currentState}`);
 
@@ -75,10 +96,12 @@ function createFSMAgent(taskName, onFinish) {
   // ── Reset status ───────────────────────────────────────────
   function resetStatus() {
     const n = bot.username;
+    const { x, y, z } = config.combatArena;
+    bot.chat(`/tp ${n} ${x} ${y} ${z}`);
     bot.chat(`/effect clear ${n}`);
     bot.chat(`/effect give ${n} minecraft:instant_health 1 255 true`);
     bot.chat(`/effect give ${n} minecraft:saturation 1 255 true`);
-    logger.log('Status reset: effects cleared, health and food restored');
+    logger.log(`Status reset: teleported to arena (${x}, ${y}, ${z}), effects cleared, health and food restored`);
   }
 
   // ── Give equipment ─────────────────────────────────────────
@@ -121,7 +144,7 @@ function createFSMAgent(taskName, onFinish) {
     stateHistory.push(currentState);
     combatFSM();
 
-    if (bot.health < minHealth) minHealth = bot.health;
+    if (minHealth === null || bot.health < minHealth) minHealth = bot.health;
 
     if (startPos) {
       const dist = bot.entity.position.distanceTo(startPos);
@@ -186,10 +209,9 @@ function createFSMAgent(taskName, onFinish) {
   }
 
   function getNearestMob() {
-    const hostileMobs = ['zombie', 'skeleton', 'creeper', 'spider', 'enderman', 'witch'];
-    const candidates  = Object.values(bot.entities).filter(e =>
+    const candidates = Object.values(bot.entities).filter(e =>
       e !== bot.entity &&
-      hostileMobs.includes(e.name) &&
+      HOSTILE_MOBS.includes(e.name) &&
       bot.entity.position.distanceTo(e.position) < 20
     );
     if (!candidates.length) return null;
@@ -211,17 +233,18 @@ function createFSMAgent(taskName, onFinish) {
   }
 
   function wander() {
+    if (bot.pathfinder.isMoving()) return; // already heading somewhere — don't reset goal
     const pos = bot.entity.position;
     bot.pathfinder.setGoal(new goals.GoalXZ(
       pos.x + (Math.random() - 0.5) * 20,
       pos.z + (Math.random() - 0.5) * 20,
     ));
+    logger.log('Wandering to search for mobs...');
   }
 
   // ── Events ─────────────────────────────────────────────────
   bot.on('entityDead', (entity) => {
-    const hostileMobs = ['zombie', 'skeleton', 'creeper', 'spider', 'enderman'];
-    if (hostileMobs.includes(entity.name)) {
+    if (HOSTILE_MOBS.includes(entity.name)) {
       mobsKilled++;
       logger.log(`Mob killed: ${entity.name}. Total: ${mobsKilled}`);
     }

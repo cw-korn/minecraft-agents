@@ -7,8 +7,12 @@ module.exports = {
 
   // Task settings
   tasks: {
-    combat: { duration: 60 },  // seconds per episode
+    combat: { duration: 20 },  // seconds per episode
   },
+
+  // Combat arena spawn point — both bots teleport here at the start of every run.
+  // Set these to the coordinates of your arena in-game.
+  combatArena: { x: 2, y: -60, z: 0 },
 
   // FSM agent — how often it re-evaluates state (ms)
   fsmTickInterval: 500,

@@ -5,6 +5,26 @@ const path = require('path');
 const config = require('../config');
 const Logger = require('../logger');
 
+// ── Hostile mob list ───────────────────────────────────────
+const HOSTILE_MOBS = [
+  // Undead
+  'zombie', 'zombie_villager', 'husk', 'drowned', 'zombie_horse',
+  'skeleton', 'stray', 'wither_skeleton', 'skeleton_horse',
+  'phantom', 'zoglin',
+  // Arthropods
+  'spider', 'cave_spider', 'silverfish', 'endermite',
+  // Illagers & friends
+  'creeper', 'witch', 'pillager', 'vindicator', 'evoker', 'illusioner',
+  'vex', 'ravager',
+  // Nether
+  'blaze', 'ghast', 'magma_cube', 'hoglin',
+  'piglin', 'piglin_brute', 'zombified_piglin',
+  // End
+  'enderman', 'shulker', 'guardian', 'elder_guardian',
+  // Misc
+  'slime', 'warden', 'breeze',
+];
+
 // ── Action space ───────────────────────────────────────────
 // Raw player-style controls — no pathfinder.
 // The agent learns which physical input to press each tick.
@@ -62,7 +82,7 @@ function createQLAgent(taskName, onFinish) {
   let isTicking    = false; // guard against overlapping async ticks
   let tickInterval = null;
   let taskTimer    = null;
-  let minHealth    = 20;
+  let minHealth    = null; // set after status reset, before first tick
   let setupDone    = false; // true once QL agent is actually running
   let savedResult  = null;
 
@@ -92,6 +112,8 @@ function createQLAgent(taskName, onFinish) {
     // Wait 1 second for items to arrive in inventory before the first tick
     setTimeout(async () => {
       await equipArmor();
+      minHealth = 20; // baseline after reset — always starts at full health
+      prevHealth = bot.health;
       logger.log(`Episode starting — epsilon: ${epsilon.toFixed(4)}`);
 
       taskTimer = setTimeout(() => {
@@ -106,10 +128,12 @@ function createQLAgent(taskName, onFinish) {
   // ── Reset status ───────────────────────────────────────────
   function resetStatus() {
     const n = bot.username;
+    const { x, y, z } = config.combatArena;
+    bot.chat(`/tp ${n} ${x} ${y} ${z}`);
     bot.chat(`/effect clear ${n}`);
     bot.chat(`/effect give ${n} minecraft:instant_health 1 255 true`);
     bot.chat(`/effect give ${n} minecraft:saturation 1 255 true`);
-    logger.log('Status reset: effects cleared, health and food restored');
+    logger.log(`Status reset: teleported to arena (${x}, ${y}, ${z}), effects cleared, health and food restored`);
   }
 
   // ── Give equipment ─────────────────────────────────────────
@@ -179,7 +203,7 @@ function createQLAgent(taskName, onFinish) {
       prevState  = state;
       prevAction = action;
       prevHealth = bot.health;
-      if (bot.health < minHealth) minHealth = bot.health;
+      if (minHealth === null || bot.health < minHealth) minHealth = bot.health;
 
     } catch (err) {
       logger.log(`Tick error: ${err.message}`);
@@ -303,10 +327,9 @@ function createQLAgent(taskName, onFinish) {
 
   // ── Helpers ────────────────────────────────────────────────
   function getNearestMob() {
-    const hostileMobs = ['zombie', 'skeleton', 'creeper', 'spider', 'enderman'];
-    const candidates  = Object.values(bot.entities).filter(e =>
+    const candidates = Object.values(bot.entities).filter(e =>
       e !== bot.entity &&
-      hostileMobs.includes(e.name) &&
+      HOSTILE_MOBS.includes(e.name) &&
       bot.entity.position.distanceTo(e.position) < 20
     );
     if (!candidates.length) return null;
@@ -318,7 +341,7 @@ function createQLAgent(taskName, onFinish) {
 
   // ── Events ─────────────────────────────────────────────────
   bot.on('entityDead', (entity) => {
-    if (['zombie', 'skeleton', 'creeper', 'spider', 'enderman'].includes(entity.name)) {
+    if (HOSTILE_MOBS.includes(entity.name)) {
       mobsKilled++;
       totalReward += 10; // large reward for killing a mob
       logger.log(`Mob killed: ${entity.name}. Total: ${mobsKilled}`);

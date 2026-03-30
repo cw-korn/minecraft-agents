@@ -69,18 +69,22 @@ function createFSMAgent(taskName, onFinish) {
     setupDone = true;
 
     logger.log(`FSM Agent spawned for task: ${taskName}`);
+    logger.log(`[health] on spawn: bot.health=${bot.health}`);
+    bot.on('health', () => logger.log(`[health] health event fired: bot.health=${bot.health} bot.food=${bot.food}`));
+    bot.on('message', (msg) => logger.log(`[chat] ${msg.toString()}`));
     startPos = bot.entity.position.clone();
 
     const movements = new Movements(bot);
     bot.pathfinder.setMovements(movements);
 
-    resetStatus();
-    giveEquipment();
+    resetStatus().then(() => giveEquipment());
 
-    // Wait 1 second for items, then equip and start FSM
+    // Wait 1 second for items, equip, then give the server extra time to apply the health reset
     setTimeout(async () => {
       await equipArmor();
-      minHealth = 20; // baseline after reset — always starts at full health
+      await waitForFullHealth(); // wait until server confirms health=20 before recording
+      bot.chat(`/effect clear ${bot.username}`); // remove saturation so it doesn't affect combat
+      minHealth = 20; // baseline confirmed — start recording from here
       currentState = STATES.SEARCH_MOB;
       logger.log(`Initial state: ${currentState}`);
 
@@ -94,14 +98,32 @@ function createFSMAgent(taskName, onFinish) {
   });
 
   // ── Reset status ───────────────────────────────────────────
-  function resetStatus() {
+  async function resetStatus() {
     const n = bot.username;
     const { x, y, z } = config.combatArena;
     bot.chat(`/tp ${n} ${x} ${y} ${z}`);
+    // await sleep(300);
     bot.chat(`/effect clear ${n}`);
-    bot.chat(`/effect give ${n} minecraft:instant_health 1 255 true`);
-    bot.chat(`/effect give ${n} minecraft:saturation 1 255 true`);
+    // await sleep(300);
+    bot.chat(`/effect give ${n} minecraft:regeneration 30 5 true`);
+    bot.chat(`/effect give ${n} minecraft:saturation 30 255 true`);
     logger.log(`Status reset: teleported to arena (${x}, ${y}, ${z}), effects cleared, health and food restored`);
+  }
+
+  function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+  function waitForFullHealth() {
+    return new Promise(resolve => {
+      if (bot.health >= 20) { resolve(); return; }
+      const onHealth = () => {
+        if (bot.health >= 20) {
+          bot.off('health', onHealth);
+          resolve();
+        }
+      };
+      bot.on('health', onHealth);
+      setTimeout(() => { bot.off('health', onHealth); resolve(); }, 30000); // 30s fallback
+    });
   }
 
   // ── Give equipment ─────────────────────────────────────────
@@ -145,6 +167,7 @@ function createFSMAgent(taskName, onFinish) {
     combatFSM();
 
     if (minHealth === null || bot.health < minHealth) minHealth = bot.health;
+    logger.log(`[health] current=${bot.health.toFixed(1)} minHealthReached=${minHealth !== null ? minHealth.toFixed(1) : 'null'}`);
 
     if (startPos) {
       const dist = bot.entity.position.distanceTo(startPos);

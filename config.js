@@ -7,7 +7,7 @@ module.exports = {
 
   // Task settings
   tasks: {
-    combat: { duration: 20 },  // seconds per episode
+    combat: { duration: 30 },  // seconds per episode
   },
 
   // Combat arena spawn point — both bots teleport here at the start of every run.

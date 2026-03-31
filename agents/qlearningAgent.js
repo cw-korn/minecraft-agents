@@ -131,6 +131,7 @@ function createQLAgent(taskName, onFinish) {
     const n = bot.username;
     const { x, y, z } = config.combatArena;
     bot.chat(`/tp ${n} ${x} ${y} ${z}`);
+    bot.chat(`/clear ${n}`);
     bot.chat(`/effect clear ${n}`);
     bot.chat(`/effect give ${n} minecraft:regeneration 30 5 true`);
     bot.chat(`/effect give ${n} minecraft:saturation 30 255 true`);
@@ -156,11 +157,12 @@ function createQLAgent(taskName, onFinish) {
   // ── Give equipment ─────────────────────────────────────────
   function giveEquipment() {
     const n = bot.username;
-    bot.chat(`/give ${n} minecraft:diamond_sword 1`);
+    bot.chat(`/give ${n} minecraft:iron_sword 1`);
     bot.chat(`/give ${n} minecraft:iron_helmet 1`);
     bot.chat(`/give ${n} minecraft:iron_chestplate 1`);
     bot.chat(`/give ${n} minecraft:iron_leggings 1`);
     bot.chat(`/give ${n} minecraft:iron_boots 1`);
+    bot.chat(`/give ${n} minecraft:cooked_beef 10`);
     logger.log('Equipment requested via /give');
   }
 
@@ -171,7 +173,7 @@ function createQLAgent(taskName, onFinish) {
       { name: 'iron_chestplate', dest: 'torso' },
       { name: 'iron_leggings',   dest: 'legs'  },
       { name: 'iron_boots',      dest: 'feet'  },
-      { name: 'diamond_sword',   dest: 'hand'  },
+      { name: 'iron_sword',      dest: 'hand'  },
     ];
     for (const { name, dest } of slots) {
       const item = bot.inventory.items().find(i => i.name === name);
@@ -188,6 +190,22 @@ function createQLAgent(taskName, onFinish) {
     }
   }
 
+  // ── Eat food ───────────────────────────────────────────────
+  async function eatFood() {
+    const food = bot.inventory.items().find(i => i.name === 'cooked_beef');
+    if (!food) return;
+    try {
+      await bot.equip(food, 'hand');
+      await bot.consume();
+      // re-equip sword after eating
+      const sword = bot.inventory.items().find(i => i.name === 'iron_sword');
+      if (sword) await bot.equip(sword, 'hand');
+      logger.log(`Ate cooked beef — health: ${bot.health.toFixed(1)}`);
+    } catch (err) {
+      logger.log(`Failed to eat: ${err.message}`);
+    }
+  }
+
   // ── Main tick (async — needs bot.lookAt) ───────────────────
   async function tick() {
     if (finished || isTicking) return;
@@ -195,6 +213,9 @@ function createQLAgent(taskName, onFinish) {
 
     try {
       survivalTime += ql.tickInterval / 1000;
+
+      // Eat if health is low and food is available
+      if (bot.health <= 12) await eatFood();
 
       // Step 1 — observe state
       const state = getState();

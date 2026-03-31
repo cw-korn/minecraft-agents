@@ -49,6 +49,7 @@ function createFSMAgent(taskName, onFinish) {
   let currentState = STATES.IDLE;
   let tickInterval = null;
   let taskTimer    = null;
+  let isTicking    = false; // guard against overlapping async ticks
 
   // ── Metrics ────────────────────────────────────────────────
   let mobsKilled   = 0;
@@ -99,6 +100,7 @@ function createFSMAgent(taskName, onFinish) {
     const n = bot.username;
     const { x, y, z } = config.combatArena;
     bot.chat(`/tp ${n} ${x} ${y} ${z}`);
+    bot.chat(`/clear ${n}`);
     // await sleep(300);
     bot.chat(`/effect clear ${n}`);
     // await sleep(300);
@@ -126,11 +128,12 @@ function createFSMAgent(taskName, onFinish) {
   // ── Give equipment ─────────────────────────────────────────
   function giveEquipment() {
     const n = bot.username;
-    bot.chat(`/give ${n} minecraft:diamond_sword 1`);
+    bot.chat(`/give ${n} minecraft:iron_sword 1`);
     bot.chat(`/give ${n} minecraft:iron_helmet 1`);
     bot.chat(`/give ${n} minecraft:iron_chestplate 1`);
     bot.chat(`/give ${n} minecraft:iron_leggings 1`);
     bot.chat(`/give ${n} minecraft:iron_boots 1`);
+    bot.chat(`/give ${n} minecraft:cooked_beef 10`);
     logger.log('Equipment requested via /give');
   }
 
@@ -141,7 +144,7 @@ function createFSMAgent(taskName, onFinish) {
       { name: 'iron_chestplate', dest: 'torso' },
       { name: 'iron_leggings',   dest: 'legs'  },
       { name: 'iron_boots',      dest: 'feet'  },
-      { name: 'diamond_sword',   dest: 'hand'  },
+      { name: 'iron_sword',      dest: 'hand'  },
     ];
     for (const { name, dest } of slots) {
       const item = bot.inventory.items().find(i => i.name === name);
@@ -158,17 +161,45 @@ function createFSMAgent(taskName, onFinish) {
     }
   }
 
+  // ── Eat food ───────────────────────────────────────────────
+  async function eatFood() {
+    const food = bot.inventory.items().find(i => i.name === 'cooked_beef');
+    if (!food) return;
+    try {
+      await bot.equip(food, 'hand');
+      await bot.consume();
+      // re-equip sword after eating
+      const sword = bot.inventory.items().find(i => i.name === 'iron_sword');
+      if (sword) await bot.equip(sword, 'hand');
+      logger.log(`Ate cooked beef — health: ${bot.health.toFixed(1)}`);
+    } catch (err) {
+      logger.log(`Failed to eat: ${err.message}`);
+    }
+  }
+
   // ── Main tick ──────────────────────────────────────────────
-  function tick() {
-    stateHistory.push(currentState);
-    combatFSM();
+  async function tick() {
+    if (finished || isTicking) return;
+    isTicking = true;
 
-    if (minHealth === null || bot.health < minHealth) minHealth = bot.health;
-    logger.log(`Health: ${bot.health.toFixed(1)} | State: ${currentState}`);
+    try {
+      // Eat if health is low and food is available
+      if (bot.health <= 12) await eatFood();
 
-    if (startPos) {
-      const dist = bot.entity.position.distanceTo(startPos);
-      if (dist > maxDistance) maxDistance = dist;
+      stateHistory.push(currentState);
+      combatFSM();
+
+      if (minHealth === null || bot.health < minHealth) minHealth = bot.health;
+      logger.log(`Health: ${bot.health.toFixed(1)} | State: ${currentState}`);
+
+      if (startPos) {
+        const dist = bot.entity.position.distanceTo(startPos);
+        if (dist > maxDistance) maxDistance = dist;
+      }
+    } catch (err) {
+      logger.log(`Tick error: ${err.message}`);
+    } finally {
+      isTicking = false;
     }
   }
 

@@ -12,7 +12,20 @@
       "Bash(node -e \"const mc = require\\(''''./node_modules/minecraft-protocol''''\\); console.log\\(mc.supportedVersions\\)\")",
       "Bash(node -e \"console.log\\(require\\(''./node_modules/minecraft-data/package.json''\\).version\\)\")",
       "Bash(npm outdated:*)",
-      "Bash(find /Users/cwkorn/Projects/m1Research/minecraft-agents/node_modules/minecraft-data/data/pc/1.21.11 -name *.json)"
+      "Bash(find /Users/cwkorn/Projects/m1Research/minecraft-agents/node_modules/minecraft-data/data/pc/1.21.11 -name *.json)",
+      "Bash(node -e \"require\\(''''pptxgenjs''''\\)\")",
+      "Bash(npm list:*)",
+      "Bash(node slides.js)",
+      "Bash(python3 -m markitdown minecraft-agents-presentation.pptx)",
+      "Bash(python3 scripts/office/soffice.py --headless --convert-to pdf minecraft-agents-presentation.pptx)",
+      "Bash(ls -la *.pdf)",
+      "Bash(python3 \"/Users/cwkorn/Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin/45bb7c07-e98e-4e4f-b126-784222abd122/8c73158e-f6d1-4b19-9eb6-86366d4cfc3b/skills/pptx/scripts/office/soffice.py\" --headless --convert-to pdf minecraft-agents-presentation.pptx)",
+      "Bash(qlmanage -t -s 1280 -o /tmp/slides_preview/ /Users/cwkorn/Projects/m1Research/minecraft-agents/minecraft-agents-presentation.pptx)",
+      "Bash(open /Users/cwkorn/Projects/m1Research/minecraft-agents/minecraft-agents-presentation.pptx)",
+      "Bash(node script.js)",
+      "Bash(python3 \"/Users/cwkorn/Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin/45bb7c07-e98e-4e4f-b126-784222abd122/8c73158e-f6d1-4b19-9eb6-86366d4cfc3b/skills/docx/scripts/office/validate.py\" presenter-script.docx)",
+      "Bash(open /Users/cwkorn/Projects/m1Research/minecraft-agents/presenter-script.docx)",
+      "Bash(node -e \"require\\(''./agents/fsmAgent''\\)\")"
     ]
   }
 }

@@ -29,6 +29,7 @@ const STATES = {
   APPROACH_MOB: 'APPROACH_MOB',
   ATTACK_MOB:   'ATTACK_MOB',
   FLEE:         'FLEE',
+  EAT_FOOD:     'EAT_FOOD',
   IDLE:         'IDLE',
 };
 
@@ -183,11 +184,8 @@ function createFSMAgent(taskName, onFinish) {
     isTicking = true;
 
     try {
-      // Eat if health is low and food is available
-      if (bot.health <= 12) await eatFood();
-
       stateHistory.push(currentState);
-      combatFSM();
+      await combatFSM();
 
       if (minHealth === null || bot.health < minHealth) minHealth = bot.health;
       logger.log(`Health: ${bot.health.toFixed(1)} | State: ${currentState}`);
@@ -206,8 +204,10 @@ function createFSMAgent(taskName, onFinish) {
   // ──────────────────────────────────────────────────────────
   // COMBAT FSM
   // States: SEARCH_MOB → APPROACH_MOB → ATTACK_MOB → FLEE
+  //                                   ↕
+  //                               EAT_FOOD
   // ──────────────────────────────────────────────────────────
-  function combatFSM() {
+  async function combatFSM() {
     const health     = bot.health;
     const nearestMob = getNearestMob();
     const mobDist    = nearestMob
@@ -217,6 +217,7 @@ function createFSMAgent(taskName, onFinish) {
     switch (currentState) {
 
       case STATES.SEARCH_MOB:
+        if (health <= 12 && hasFood())  { transitionTo(STATES.EAT_FOOD); break; }
         if (nearestMob) {
           logger.log(`Found mob: ${nearestMob.name} at distance ${mobDist.toFixed(1)}`);
           transitionTo(STATES.APPROACH_MOB);
@@ -226,21 +227,25 @@ function createFSMAgent(taskName, onFinish) {
         break;
 
       case STATES.APPROACH_MOB:
-        if (!nearestMob)    { transitionTo(STATES.SEARCH_MOB); break; }
-        if (health < 6)     { transitionTo(STATES.FLEE); break; }
-        if (mobDist <= 2.5) { transitionTo(STATES.ATTACK_MOB); }
-        else                { moveToEntity(nearestMob); }
+        if (!nearestMob)               { transitionTo(STATES.SEARCH_MOB); break; }
+        if (health < 6)                { transitionTo(STATES.FLEE); break; }
+        if (health <= 12 && hasFood()) { transitionTo(STATES.EAT_FOOD); break; }
+        if (mobDist <= 2.5)            { transitionTo(STATES.ATTACK_MOB); }
+        else                           { moveToEntity(nearestMob); }
         break;
 
       case STATES.ATTACK_MOB:
-        if (!nearestMob)   { transitionTo(STATES.SEARCH_MOB); break; }
-        if (health < 6)    { transitionTo(STATES.FLEE); break; }
-        if (mobDist > 3.5) { transitionTo(STATES.APPROACH_MOB); break; }
+        if (!nearestMob)               { transitionTo(STATES.SEARCH_MOB); break; }
+        if (health < 6)                { transitionTo(STATES.FLEE); break; }
+        if (health <= 12 && hasFood()) { transitionTo(STATES.EAT_FOOD); break; }
+        if (mobDist > 3.5)             { transitionTo(STATES.APPROACH_MOB); break; }
         bot.attack(nearestMob);
         logger.log(`Attacking ${nearestMob.name}`);
         break;
 
       case STATES.FLEE:
+        if (health < 6)                { fleeFrom(nearestMob); break; } // critically low — keep fleeing
+        if (health <= 12 && hasFood()) { transitionTo(STATES.EAT_FOOD); break; }
         if (health > 15) {
           logger.log('Health recovered, resuming combat');
           transitionTo(STATES.SEARCH_MOB);
@@ -248,10 +253,22 @@ function createFSMAgent(taskName, onFinish) {
           fleeFrom(nearestMob);
         }
         break;
+
+      case STATES.EAT_FOOD:
+        await eatFood();
+        // After eating, resume based on whether a mob is still nearby
+        if (nearestMob && mobDist <= 3.5) { transitionTo(STATES.ATTACK_MOB); }
+        else if (nearestMob)              { transitionTo(STATES.APPROACH_MOB); }
+        else                              { transitionTo(STATES.SEARCH_MOB); }
+        break;
     }
   }
 
   // ── Helpers ────────────────────────────────────────────────
+  function hasFood() {
+    return bot.inventory.items().some(i => i.name === 'cooked_beef');
+  }
+
   function transitionTo(newState) {
     if (newState !== currentState) {
       logger.log(`State: ${currentState} → ${newState}`);

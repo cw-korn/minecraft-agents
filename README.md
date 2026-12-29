@@ -4,6 +4,10 @@ Two bots that fight mobs in Minecraft, built to compare a hand-written approach 
 one. Both start from the same position with the same gear, fight for 60 seconds, and log the same
 kind of results.
 
+[![The FSM agent fighting a group of zombies. Click to watch the video.](docs/preview.jpg)](https://youtu.be/i6j9sf0AAwI)
+
+▶️ [Watch the FSM agent in combat on YouTube](https://youtu.be/i6j9sf0AAwI)
+
 | Agent | How it decides |
 |---|---|
 | **FSM** (`agents/fsmAgent.js`) | Fixed rules: search, approach, attack, flee or eat, depending on health and distance to the nearest mob. The baseline. |
